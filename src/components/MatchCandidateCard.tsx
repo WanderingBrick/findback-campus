@@ -15,6 +15,8 @@ interface MatchCandidateCardProps {
   result: MatchResult;
   now: number;
   index: number;
+  isVerifiedByUser?: boolean;
+  onClaim?: (foundPostId: string) => void;
 }
 
 export function MatchCandidateCard({
@@ -24,6 +26,8 @@ export function MatchCandidateCard({
   result,
   now,
   index,
+  isVerifiedByUser = false,
+  onClaim,
 }: MatchCandidateCardProps) {
   const { publicInfo } = candidate;
   const isHigh = result.level === 'high';
@@ -118,7 +122,17 @@ export function MatchCandidateCard({
           </Link>
 
           {candidate.kind === 'found' &&
-            (candidate.status === 'open' || candidate.status === 'matched') && (
+            (candidate.status === 'open' || candidate.status === 'matched') &&
+            (onClaim ? (
+              <button
+                type="button"
+                onClick={() => onClaim(candidate.id)}
+                className="inline-flex h-9 items-center gap-2 rounded-control bg-primary px-4 text-body font-medium text-white transition-colors duration-fast hover:bg-primary-hover"
+              >
+                <ShieldCheck size={16} strokeWidth={1.5} aria-hidden="true" />
+                <span>{EN.detail.claimAction}</span>
+              </button>
+            ) : (
               <Link
                 to={`/claim/${candidate.id}?lostId=${encodeURIComponent(subjectId)}`}
                 className="inline-flex h-9 items-center gap-2 rounded-control bg-primary px-4 text-body font-medium text-white transition-colors duration-fast hover:bg-primary-hover"
@@ -126,6 +140,20 @@ export function MatchCandidateCard({
                 <ShieldCheck size={16} strokeWidth={1.5} aria-hidden="true" />
                 <span>{EN.detail.claimAction}</span>
               </Link>
+            ))}
+
+          {candidate.kind === 'found' &&
+            isVerifiedByUser &&
+            (candidate.status === 'claimed' || candidate.status === 'returned') &&
+            onClaim && (
+              <button
+                type="button"
+                onClick={() => onClaim(candidate.id)}
+                className="inline-flex h-9 items-center gap-2 rounded-control bg-primary px-4 text-body font-medium text-white transition-colors duration-fast hover:bg-primary-hover"
+              >
+                <ShieldCheck size={16} strokeWidth={1.5} aria-hidden="true" />
+                <span>{EN.claim.viewHandoverCta}</span>
+              </button>
             )}
         </div>
       </div>

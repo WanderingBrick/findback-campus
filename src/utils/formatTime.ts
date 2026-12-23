@@ -38,6 +38,14 @@ export function formatDateTime(timestamp: number): string {
   }).format(new Date(timestamp));
 }
 
+/** Format remaining lockout milliseconds as MM:SS (ceiling to next whole second). */
+export function formatCountdown(remainingMs: number): string {
+  const totalSeconds = Math.max(0, Math.ceil(remainingMs / 1000));
+  const minutes = Math.floor(totalSeconds / 60);
+  const seconds = totalSeconds % 60;
+  return `${pad2(minutes)}:${pad2(seconds)}`;
+}
+
 /** Parse an HTML datetime-local value into a Unix timestamp (ms), or null when invalid/empty. */
 export function fromDateTimeLocalValue(value: string): number | null {
   if (value.trim().length === 0) return null;

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { HOUR_MS } from '../domain/matching';
 import {
+  formatCountdown,
   formatDateTime,
   formatRelativeTime,
   fromDateTimeLocalValue,
@@ -28,5 +29,8 @@ describe('datetime-local helpers', () => {
     expect(fromDateTimeLocalValue('')).toBeNull();
     expect(fromDateTimeLocalValue('not-a-date')).toBeNull();
     expect(formatDateTime(NOW)).toContain('2026');
+    expect(formatCountdown(0)).toBe('00:00');
+    expect(formatCountdown(599_100)).toBe('10:00');
+    expect(formatCountdown(65_000)).toBe('01:05');
   });
 });

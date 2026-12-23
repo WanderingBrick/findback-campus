@@ -8,10 +8,12 @@ import {
   SearchX,
   ShieldCheck,
   Tag,
+  XCircle,
 } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { Link, useLocation, useParams } from 'react-router-dom';
 import { CategoryBadge, DemoBadge, KindBadge, StatusBadge } from '../components/Badges';
+import { ClaimDialog } from '../components/ClaimDialog';
 import { ItemEmojiThumb } from '../components/ItemEmojiThumb';
 import { MatchCandidateCard } from '../components/MatchCandidateCard';
 import { StatusStepper } from '../components/StatusStepper';
@@ -20,6 +22,7 @@ import { LEVEL_THRESHOLDS, rankMatchesForPost } from '../domain/matching';
 import { toPublicPost } from '../domain/privacy';
 import { EN } from '../i18n/en';
 import { usePostStore } from '../store/postStore';
+import { useVerificationStore } from '../store/verificationStore';
 import { formatDateTime, formatRelativeTime } from '../utils/formatTime';
 
 const MATCH_CONTEXT = { locations: CAMPUS_LOCATION_MAP };
@@ -33,17 +36,31 @@ export function PostDetailPage() {
     (location.state as { justPublished?: boolean } | null)?.justPublished,
   );
   const posts = usePostStore((state) => state.posts);
+  const applyPostEvent = usePostStore((state) => state.applyPostEvent);
+  const verifiedPostIds = useVerificationStore((state) => state.verifiedPostIds);
 
   const [threshold, setThreshold] = useState<ScoreThreshold>('all');
+  const [claimTargetId, setClaimTargetId] = useState<string | null>(null);
   const [renderNow] = useState(() => Date.now());
 
   // Privacy isolation: strip verification & handoverInfo before rendering or matching.
   const publicPosts = useMemo(() => posts.map(toPublicPost), [posts]);
   const post = useMemo(() => publicPosts.find((p) => p.id === id) ?? null, [publicPosts, id]);
 
+  // Gated handover access: only read handoverInfo when THIS browser already passed verification.
+  const verifiedHandover = useMemo(() => {
+    if (!post || post.kind !== 'found') return null;
+    const verifiedAt = verifiedPostIds[post.id];
+    if (!verifiedAt || (post.status !== 'claimed' && post.status !== 'returned')) return null;
+    const full = posts.find((p) => p.id === post.id);
+    if (!full?.handoverInfo) return null;
+    return { handoverInfo: full.handoverInfo, verifiedAt: full.verifiedAt ?? verifiedAt };
+  }, [post, posts, verifiedPostIds]);
+
   const allMatches = useMemo(() => {
     if (!post) return [];
-    return rankMatchesForPost(post, publicPosts, MATCH_CONTEXT);
+    const includeInactive = post.status === 'claimed' || post.status === 'returned';
+    return rankMatchesForPost(post, publicPosts, MATCH_CONTEXT, { includeInactive });
   }, [post, publicPosts]);
 
   const visibleMatches = useMemo(() => {
@@ -143,15 +160,40 @@ export function PostDetailPage() {
             </div>
           </div>
 
-          {post.kind === 'found' && (post.status === 'open' || post.status === 'matched') && (
-            <Link
-              to={`/claim/${post.id}`}
-              className="inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-control bg-primary px-4 text-body font-medium text-white transition-colors duration-fast hover:bg-primary-hover"
-            >
-              <ShieldCheck size={16} strokeWidth={1.5} aria-hidden="true" />
-              <span>{EN.detail.claimThisItem}</span>
-            </Link>
-          )}
+          <div className="flex flex-wrap items-center gap-2">
+            {post.kind === 'found' && (post.status === 'open' || post.status === 'matched') && (
+              <button
+                type="button"
+                onClick={() => setClaimTargetId(post.id)}
+                className="inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-control bg-primary px-4 text-body font-medium text-white transition-colors duration-fast hover:bg-primary-hover"
+              >
+                <ShieldCheck size={16} strokeWidth={1.5} aria-hidden="true" />
+                <span>{EN.detail.claimThisItem}</span>
+              </button>
+            )}
+
+            {post.status === 'claimed' && (
+              <button
+                type="button"
+                onClick={() => applyPostEvent(post.id, 'completeHandover')}
+                className="inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-control border border-line bg-surface-card px-4 text-body font-medium text-ink-primary transition-colors duration-fast hover:border-line-strong"
+              >
+                <CheckCircle2 size={16} strokeWidth={1.5} aria-hidden="true" />
+                <span>{EN.detail.markReturnedAction}</span>
+              </button>
+            )}
+
+            {(post.status === 'open' || post.status === 'matched') && (
+              <button
+                type="button"
+                onClick={() => applyPostEvent(post.id, 'close')}
+                className="inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-control border border-line bg-surface-card px-4 text-body font-medium text-ink-secondary transition-colors duration-fast hover:border-line-strong hover:text-ink-primary"
+              >
+                <XCircle size={16} strokeWidth={1.5} aria-hidden="true" />
+                <span>{EN.detail.closeReportAction}</span>
+              </button>
+            )}
+          </div>
         </div>
 
         <p className="mt-4 text-body text-ink-secondary">{publicInfo.description}</p>
@@ -223,8 +265,21 @@ export function PostDetailPage() {
           <StatusStepper status={post.status} />
         </div>
 
-        {/* Found-item public privacy notice (zero private text rendered) */}
-        {post.kind === 'found' && (
+        {/* Found-item privacy notice (before verification) OR unlocked handover info (after verification) */}
+        {post.kind === 'found' && verifiedHandover ? (
+          <div className="mt-5 rounded-control border border-line bg-primary-tint p-4">
+            <div className="flex items-center gap-2 text-body font-medium text-primary-text">
+              <CheckCircle2 size={18} strokeWidth={1.5} aria-hidden="true" />
+              <span>{EN.detail.handoverRevealedHeading}</span>
+            </div>
+            <p className="mt-2 text-body font-medium text-ink-primary">
+              {verifiedHandover.handoverInfo}
+            </p>
+            <p className="mt-1 text-caption text-ink-secondary tabular-nums">
+              {EN.detail.verifiedAtPrefix}: {formatDateTime(verifiedHandover.verifiedAt)}
+            </p>
+          </div>
+        ) : post.kind === 'found' ? (
           <div className="mt-5 flex items-start gap-2 rounded-control border border-line bg-primary-tint px-4 py-3 text-caption text-ink-secondary">
             <Lock
               size={16}
@@ -234,7 +289,7 @@ export function PostDetailPage() {
             />
             <span>{EN.detail.foundPrivacyNote}</span>
           </div>
-        )}
+        ) : null}
       </section>
 
       {/* Ranked Candidate Matches */}
@@ -336,11 +391,19 @@ export function PostDetailPage() {
                 result={entry.result}
                 now={renderNow}
                 index={index}
+                isVerifiedByUser={Boolean(verifiedPostIds[entry.post.id])}
+                onClaim={(foundId) => setClaimTargetId(foundId)}
               />
             ))}
           </div>
         )}
       </section>
+
+      <ClaimDialog
+        foundPostId={claimTargetId}
+        linkedLostPostId={post.kind === 'lost' ? post.id : undefined}
+        onClose={() => setClaimTargetId(null)}
+      />
     </div>
   );
 }

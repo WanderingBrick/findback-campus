@@ -61,10 +61,12 @@ export interface Post {
   /** Creation time as a Unix timestamp in milliseconds. */
   createdAt: number;
   isDemo: boolean;
+  /** Set when a claim passed verification (Unix timestamp in milliseconds). */
+  verifiedAt?: number;
 }
 
 /** A post with all hidden fields removed at the type level. */
-export type PublicPost = Omit<Post, 'verification' | 'handoverInfo'>;
+export type PublicPost = Omit<Post, 'verification' | 'handoverInfo' | 'verifiedAt'>;
 
 export type MatchLevel = 'high' | 'medium' | 'low';
 

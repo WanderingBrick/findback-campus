@@ -28,14 +28,14 @@ export function StatusStepper({ status }: StatusStepperProps) {
   return (
     <ol
       aria-label={EN.detail.statusProgressLabel}
-      className="flex flex-wrap items-center gap-2 sm:gap-3"
+      className="flex flex-wrap items-center gap-1 sm:gap-2"
     >
       {LIFECYCLE_STEPS.map((step, index) => {
         const isDone = index < activeIndex;
         const isCurrent = index === activeIndex;
 
         return (
-          <li key={step} className="inline-flex items-center gap-2">
+          <li key={step} className="inline-flex items-center gap-1 sm:gap-2">
             <span
               aria-current={isCurrent ? 'step' : undefined}
               className={`inline-flex items-center gap-1 rounded-pill px-2 py-1 text-caption font-medium ${
@@ -62,7 +62,7 @@ export function StatusStepper({ status }: StatusStepperProps) {
             </span>
 
             {index < LIFECYCLE_STEPS.length - 1 && (
-              <span aria-hidden="true" className="h-px w-4 bg-line sm:w-6" />
+              <span aria-hidden="true" className="h-px w-3 bg-line sm:w-4" />
             )}
           </li>
         );
