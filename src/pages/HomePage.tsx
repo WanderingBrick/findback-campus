@@ -162,7 +162,7 @@ export function HomePage() {
                     type="button"
                     onClick={() => setQuery('')}
                     aria-label={EN.home.filters.clearSearchLabel}
-                    className="absolute right-2 top-1/2 inline-flex h-6 w-6 -translate-y-1/2 items-center justify-center rounded-[6px] text-ink-muted transition-colors duration-fast hover:text-ink-primary"
+                    className="absolute right-2 top-1/2 inline-flex h-6 w-6 -translate-y-1/2 items-center justify-center rounded-[6px] text-ink-secondary transition-colors duration-fast hover:text-ink-primary"
                   >
                     <X size={16} strokeWidth={1.5} aria-hidden="true" />
                   </button>

@@ -40,7 +40,7 @@ export function ScoreBreakdown({ result, defaultExpanded = false }: ScoreBreakdo
       <div className="flex items-center justify-between gap-4 sm:w-32 sm:shrink-0 sm:flex-col sm:items-start sm:justify-start sm:gap-2">
         <div className="flex items-baseline gap-1 tabular-nums">
           <span className={`text-score ${SCORE_COLOR_MAP[result.level]}`}>{result.total}</span>
-          <span className="text-caption text-ink-muted">{EN.detail.scoreOutOf}</span>
+          <span className="text-caption text-ink-secondary">{EN.detail.scoreOutOf}</span>
         </div>
 
         <div className="flex flex-col items-end gap-1 sm:items-start">

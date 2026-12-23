@@ -250,41 +250,63 @@ export const EN = {
     alreadyClaimedNotice: 'This item has already been claimed.',
     viewHandoverCta: 'View handover details',
   },
-  shells: {
-    backToFeed: 'Back to feed',
-    stageBadge: 'Route shell',
-    postDetail: {
-      title: 'Item Detail & Matches',
-      description:
-        'Displays full public item metadata alongside ranked candidate matches and five-factor score bars.',
-      nextStage: 'Full five-factor breakdown and match list arrive in Stage 5.',
-      postIdLabel: 'Selected item ID',
-      savedNoticeTitle: 'Report saved locally and scored',
-      notFound: 'No saved report found for this ID.',
-      matchesComputedPrefix: 'Immediate match check',
-      candidateSingular: 'candidate scored',
-      candidatePlural: 'candidates scored',
-      topScorePrefix: 'top score',
-      noOppositeCandidates: 'No opposite-kind open reports yet.',
+  about: {
+    pageTitle: 'How FindBack Campus Works',
+    subtitle:
+      'Transparent five-factor matching and hidden-detail verification built for campus communities.',
+    browseFeedCta: 'Browse feed',
+    postReportCta: 'Post a report',
+    problemHeading: 'The problem',
+    problemBody:
+      'Campus lost-and-found channels are usually noisy chat threads or unstructured bulletin boards. Students scroll past unrelated posts, while publishing identifiable item details lets opportunistic claimants grab items that are not theirs.',
+    solutionHeading: 'The approach',
+    solutionBody:
+      'FindBack Campus pairs structured item metadata with a deterministic five-factor scoring engine. Every candidate match explains its exact score breakdown, and finder-defined hidden verification prompts keep handover contact details out of the DOM until ownership is confirmed.',
+    scoringHeading: 'Five-factor scoring model (100 points)',
+    scoringSubtitle:
+      'Pure rule-based arithmetic — identical inputs always yield identical scores and plain-English reasons.',
+    totalWeightLabel: 'Total score budget: 100 points',
+    factorDescriptions: {
+      category:
+        'Same category earns 30 pts. Related pairs (bag/clothing, bag/documents) earn 10 pts. Different categories earn 0 pts and cap the total score at 49.',
+      location:
+        'Same campus spot earns 20 pts; same building (different zone) earns 14 pts. Different buildings decay by Haversine distance: min(13, round(20 * exp(-d / 800))).',
+      time: 'Found 0–48 hours after loss earns 20 pts; 48 hours to 7 days decays linearly to 8 pts; past 7 days earns 3 pts. Found before lost earns 0 pts and caps total at 39.',
+      attributes:
+        'Three-way blend: structured tag Jaccard (up to 10 pts), stop-word-filtered stemmed title + description Jaccard (up to 6 pts), plus exact color (+2) and brand (+2).',
+      uniqueMark:
+        'Matching rare mark tag (sticker, scratch, engraving, charm, tape, etc.) earns 10 pts. Neither or one-sided earns 4 pts (neutral). Conflicting marks earn 0 pts.',
     },
-    publish: {
-      title: 'Post a Lost or Found Item',
-      description:
-        'Structured form for public attributes plus private verification questions on found-item reports.',
-      nextStage: 'Scheduled for Stage 4.',
-    },
-    claim: {
-      title: 'Verify Ownership to Claim',
-      description:
-        'Answer the finder verification prompt without exposing hidden details. Three consecutive misses lock attempts for 10 minutes.',
-      nextStage: 'Scheduled for Stage 6.',
-      postIdLabel: 'Claim target ID',
-    },
-    about: {
-      title: 'How FindBack Campus Works',
-      description:
-        'Explains the five-factor rule-based matching score, data-isolation privacy model, demo dataset notice, and AI tool disclosure.',
-      nextStage: 'Scheduled for Stage 7.',
-    },
+    levelsHeading: 'Score tiers & hard caps',
+    tierHigh: '70–100: High match (visually highlighted)',
+    tierMedium: '50–69: Medium match (worth reviewing)',
+    tierLow: '0–49: Low match (includes capped mismatches)',
+    capsSummary:
+      'Guardrail caps prevent false positives: different categories cap total at 49, and time contradictions (found earlier than lost) cap total at 39.',
+    privacyHeading: 'Privacy isolation & anti-fraud workflow',
+    privacySubtitle:
+      'Private verification data and handover instructions are separated at both the TypeScript type layer and the DOM rendering layer.',
+    privacyPoints: [
+      {
+        title: 'Type-level field isolation',
+        body: 'Feed cards, detail views, keyword search, and the matching engine accept only PublicPost (stripped explicitly via toPublicPost). verification and handoverInfo cannot enter public views or score reasons.',
+      },
+      {
+        title: 'Controlled claim verification',
+        body: 'Claim dialogs render only the finder question. Answers are normalized (lowercase, punctuation stripped, synonyms mapped such as kitty -> cat and grey -> gray) with edit distance <= 1 for alphabetic answers >= 4 chars; short (<4) and numeric answers require exact matches.',
+      },
+      {
+        title: 'Brute-force lockout & strict state machine',
+        body: 'Three consecutive wrong answers lock verification on that item for 10 minutes in localStorage (survives page refresh). Failed claims stay open; only passing verification steps open -> matched -> claimed and reveals handover details.',
+      },
+    ],
+    demoHeading: 'Demo data & honest scope',
+    demoBody:
+      'All 8 preloaded reports (4 lost, 4 found) are demonstration records tagged with a dashed DEMO badge. Campus locations use illustrative coordinates for relative Haversine distance only. Matching and search run locally using deterministic rules — no LLM APIs, backend server, real-time GPS, or push notifications are integrated. Data stays in your browser localStorage.',
+    resetDemoButton: 'Reset demo dataset',
+    resetDemoSuccess: 'Demo posts and claim locks reset to initial state.',
+    aiHeading: 'AI tool usage disclosure',
+    aiBody:
+      'Built solo for Cosmo Hacks 2026. AI coding assistants were used during development for project scaffolding, algorithm and UI iteration, unit test drafting, and documentation review. All architecture boundaries, scoring weights, privacy isolation rules, test suites, and end-to-end verification checks were explicitly specified, inspected, and verified locally.',
   },
 } as const;

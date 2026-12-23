@@ -18,7 +18,11 @@ export function Layout({ children }: LayoutProps) {
 
       <Header />
 
-      <main id="main-content" className="mx-auto w-full max-w-page flex-1 px-6 pb-12">
+      <main
+        id="main-content"
+        tabIndex={-1}
+        className="mx-auto w-full max-w-page flex-1 px-6 pb-12 outline-none"
+      >
         {children}
       </main>
 

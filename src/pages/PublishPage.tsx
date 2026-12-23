@@ -492,7 +492,7 @@ export function PublishPage() {
                     className="mb-2 flex items-center justify-between text-caption font-medium text-ink-secondary"
                   >
                     <span>{EN.publish.brandLabel}</span>
-                    <span className="font-normal text-ink-muted">{EN.publish.optionalTag}</span>
+                    <span className="font-normal text-ink-secondary">{EN.publish.optionalTag}</span>
                   </label>
                   <input
                     id="publish-brand"
@@ -645,7 +645,7 @@ export function PublishPage() {
                             type="button"
                             onClick={() => handleToggleTag(tag)}
                             aria-label={`${EN.publish.removeTagPrefix} ${tag}`}
-                            className="inline-flex items-center justify-center rounded-sm text-ink-muted hover:text-ink-primary"
+                            className="inline-flex items-center justify-center rounded-sm text-ink-secondary hover:text-ink-primary"
                           >
                             <X size={16} strokeWidth={1.5} aria-hidden="true" />
                           </button>

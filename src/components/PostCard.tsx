@@ -119,7 +119,9 @@ export function PostCard({
               <ArrowUpRight size={16} strokeWidth={1.5} aria-hidden="true" />
             </Link>
           ) : (
-            <span className="text-caption text-ink-muted">{EN.home.feed.previewFooterLabel}</span>
+            <span className="text-caption text-ink-secondary">
+              {EN.home.feed.previewFooterLabel}
+            </span>
           )}
         </div>
       </div>

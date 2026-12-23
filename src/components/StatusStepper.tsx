@@ -43,7 +43,7 @@ export function StatusStepper({ status }: StatusStepperProps) {
                   ? 'bg-primary-tint text-primary-text'
                   : isDone
                     ? 'text-ink-primary'
-                    : 'text-ink-muted'
+                    : 'text-ink-secondary'
               }`}
             >
               <span
@@ -53,7 +53,7 @@ export function StatusStepper({ status }: StatusStepperProps) {
                     ? 'border-primary bg-primary text-white'
                     : isCurrent
                       ? 'border-primary text-primary-text'
-                      : 'border-line-strong text-ink-muted'
+                      : 'border-line-strong text-ink-secondary'
                 }`}
               >
                 {isDone ? <Check size={16} strokeWidth={1.5} /> : index + 1}
