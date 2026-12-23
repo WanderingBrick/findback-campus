@@ -1,6 +1,7 @@
-import { Plus, RotateCcw, SearchX } from 'lucide-react';
+import { Plus, RotateCcw } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { EN } from '../i18n/en';
+import { EmptyStateIllustration } from './EmptyStateIllustration';
 
 interface EmptyStateProps {
   hasActiveFilters: boolean;
@@ -10,9 +11,7 @@ interface EmptyStateProps {
 export function EmptyState({ hasActiveFilters, onResetFilters }: EmptyStateProps) {
   return (
     <div className="flex flex-col items-center justify-center rounded-card border border-line bg-surface-card px-6 py-12 text-center shadow-card">
-      <div className="flex h-10 w-10 items-center justify-center rounded-control bg-surface-subtle text-ink-secondary">
-        <SearchX size={20} strokeWidth={1.5} aria-hidden="true" />
-      </div>
+      <EmptyStateIllustration />
 
       <p className="mt-4 max-w-md text-body text-ink-secondary">
         {hasActiveFilters ? EN.home.empty.filteredMessage : EN.home.empty.emptyFeedMessage}

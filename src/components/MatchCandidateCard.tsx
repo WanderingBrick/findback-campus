@@ -4,7 +4,7 @@ import type { MatchResult, PublicPost } from '../domain/types';
 import { EN } from '../i18n/en';
 import { formatRelativeTime } from '../utils/formatTime';
 import { CategoryBadge, DemoBadge, StatusBadge } from './Badges';
-import { ItemEmojiThumb } from './ItemEmojiThumb';
+import { CategoryIcon } from './CategoryIcon';
 import { ScoreBreakdown } from './ScoreBreakdown';
 
 interface MatchCandidateCardProps {
@@ -43,18 +43,18 @@ export function MatchCandidateCard({
     >
       {/* Candidate public header */}
       <div className="flex items-start gap-4">
-        <ItemEmojiThumb emoji={publicInfo.photoEmoji} category={publicInfo.category} />
+        <CategoryIcon category={publicInfo.category} />
 
         <div className="min-w-0 flex-1">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex flex-wrap items-center gap-2">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex min-w-0 flex-wrap items-center gap-2">
               <CategoryBadge category={publicInfo.category} />
               <StatusBadge status={candidate.status} />
             </div>
             {candidate.isDemo && <DemoBadge />}
           </div>
 
-          <h3 className="mt-2 line-clamp-2 text-card-title text-ink-primary">
+          <h3 className="mt-2 line-clamp-2 text-[15px] font-semibold leading-[1.45] tracking-[-0.015em] text-ink-primary">
             <Link
               to={`/post/${candidate.id}`}
               className="rounded-sm transition-colors duration-fast hover:text-primary-text"
@@ -63,12 +63,12 @@ export function MatchCandidateCard({
             </Link>
           </h3>
 
-          <p className="mt-1 line-clamp-2 text-body text-ink-secondary">{publicInfo.description}</p>
+          <p className="mt-2 line-clamp-2 text-body text-ink-secondary">{publicInfo.description}</p>
 
-          <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 text-caption text-ink-secondary">
+          <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 text-caption leading-none text-ink-secondary">
             <span className="inline-flex items-center gap-1">
               <MapPin size={16} strokeWidth={1.5} className="text-ink-muted" aria-hidden="true" />
-              <span>{locationName}</span>
+              <span className="leading-snug">{locationName}</span>
             </span>
             <span className="inline-flex items-center gap-1 tabular-nums">
               <Clock size={16} strokeWidth={1.5} className="text-ink-muted" aria-hidden="true" />
@@ -77,11 +77,11 @@ export function MatchCandidateCard({
           </div>
 
           {publicInfo.attributes.length > 0 && (
-            <div className="mt-3 flex flex-wrap gap-2">
+            <div className="mt-3 flex flex-wrap items-center gap-2">
               {publicInfo.attributes.map((attr) => (
                 <span
                   key={attr}
-                  className="rounded-[6px] bg-surface-subtle px-2 py-1 text-caption text-ink-secondary"
+                  className="inline-flex h-6 items-center rounded-[6px] border border-line bg-surface-subtle px-2 text-caption leading-none text-ink-secondary"
                 >
                   {attr}
                 </span>

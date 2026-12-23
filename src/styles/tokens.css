@@ -57,15 +57,30 @@
   --status-closed-bg: #f5f5f4;
   --status-closed-text: #57534e;
 
-  /* Category Thumbnail Soft Tints (48x48 emoji containers) */
+  /* Category Tile Tints & Restrained Inks (derived from stone/teal/slate palette — no rainbow) */
   --cat-umbrella-bg: #f0fdfa;
+  --cat-umbrella-ink: #0f766e;
+
   --cat-electronics-bg: #f1f5f9;
+  --cat-electronics-ink: #475569;
+
   --cat-documents-bg: #fffbeb;
+  --cat-documents-ink: #b45309;
+
   --cat-keys-bg: #f5f5f4;
-  --cat-clothing-bg: #faf5f0;
-  --cat-bottle-bg: #eff6ff;
-  --cat-bag-bg: #f5f3f0;
+  --cat-keys-ink: #57534e;
+
+  --cat-clothing-bg: #f7f4f0;
+  --cat-clothing-ink: #6b5b4e;
+
+  --cat-bottle-bg: #f0f6f7;
+  --cat-bottle-ink: #2b616d;
+
+  --cat-bag-bg: #f3f6f4;
+  --cat-bag-ink: #3f6251;
+
   --cat-other-bg: #f5f5f4;
+  --cat-other-ink: #64748b;
 
   /* Score Track */
   --color-score-track: #e7e5e4;
@@ -159,15 +174,30 @@
   --status-closed-bg: rgba(168, 162, 158, 0.14);
   --status-closed-text: #a8a29e;
 
-  /* Category Thumbnail Dark Soft Tints */
-  --cat-umbrella-bg: rgba(15, 118, 110, 0.18);
-  --cat-electronics-bg: rgba(100, 116, 139, 0.2);
-  --cat-documents-bg: rgba(217, 119, 6, 0.18);
-  --cat-keys-bg: rgba(168, 162, 158, 0.16);
-  --cat-clothing-bg: rgba(180, 130, 90, 0.18);
-  --cat-bottle-bg: rgba(59, 130, 246, 0.18);
-  --cat-bag-bg: rgba(140, 125, 110, 0.2);
-  --cat-other-bg: rgba(168, 162, 158, 0.14);
+  /* Category Tile Dark Soft Tints & Calibrated Inks */
+  --cat-umbrella-bg: rgba(15, 118, 110, 0.16);
+  --cat-umbrella-ink: #5eead4;
+
+  --cat-electronics-bg: rgba(100, 116, 139, 0.18);
+  --cat-electronics-ink: #cbd5e1;
+
+  --cat-documents-bg: rgba(217, 119, 6, 0.14);
+  --cat-documents-ink: #fcd34d;
+
+  --cat-keys-bg: rgba(168, 162, 158, 0.14);
+  --cat-keys-ink: #d6d3d1;
+
+  --cat-clothing-bg: rgba(168, 148, 132, 0.16);
+  --cat-clothing-ink: #d6c7bc;
+
+  --cat-bottle-bg: rgba(45, 120, 134, 0.18);
+  --cat-bottle-ink: #99c9d2;
+
+  --cat-bag-bg: rgba(63, 98, 81, 0.18);
+  --cat-bag-ink: #a7c7b7;
+
+  --cat-other-bg: rgba(148, 163, 184, 0.14);
+  --cat-other-ink: #a8a29e;
 
   /* Score Track */
   --color-score-track: #292524;

@@ -13,7 +13,7 @@ import { usePostStore } from '../store/postStore';
 import { useVerificationStore } from '../store/verificationStore';
 import { formatCountdown, formatDateTime } from '../utils/formatTime';
 import { CategoryBadge, StatusBadge } from './Badges';
-import { ItemEmojiThumb } from './ItemEmojiThumb';
+import { CategoryIcon } from './CategoryIcon';
 import { StatusStepper } from './StatusStepper';
 
 interface ClaimVerificationPanelProps {
@@ -109,7 +109,7 @@ export function ClaimVerificationPanel({
     return (
       <div className="space-y-5">
         <div className="flex items-start gap-3">
-          <ItemEmojiThumb emoji={post.publicInfo.photoEmoji} category={post.publicInfo.category} />
+          <CategoryIcon category={post.publicInfo.category} />
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
               <CategoryBadge category={post.publicInfo.category} />
@@ -253,7 +253,7 @@ export function ClaimVerificationPanel({
     <div className="space-y-5">
       <div>
         <div className="flex items-start gap-3">
-          <ItemEmojiThumb emoji={post.publicInfo.photoEmoji} category={post.publicInfo.category} />
+          <CategoryIcon category={post.publicInfo.category} />
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
               <CategoryBadge category={post.publicInfo.category} />

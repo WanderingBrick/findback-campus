@@ -5,7 +5,7 @@ import type { PublicPost } from '../domain/types';
 import { EN } from '../i18n/en';
 import { formatRelativeTime } from '../utils/formatTime';
 import { CategoryBadge, DemoBadge, StatusBadge } from './Badges';
-import { ItemEmojiThumb } from './ItemEmojiThumb';
+import { CategoryIcon } from './CategoryIcon';
 
 interface PostCardProps {
   /** PublicPost guarantees hidden verification & handover fields cannot reach list cards. */
@@ -36,18 +36,18 @@ export function PostCard({
     >
       <div>
         <div className="flex items-start gap-4">
-          <ItemEmojiThumb emoji={publicInfo.photoEmoji} category={publicInfo.category} />
+          <CategoryIcon category={publicInfo.category} />
 
           <div className="min-w-0 flex-1">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex flex-wrap items-center gap-2">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex min-w-0 flex-wrap items-center gap-2">
                 <CategoryBadge category={publicInfo.category} />
                 <StatusBadge status={post.status} />
               </div>
               {post.isDemo && <DemoBadge />}
             </div>
 
-            <h2 className="mt-2 line-clamp-2 text-card-title text-ink-primary">
+            <h2 className="mt-2 line-clamp-2 text-[15px] font-semibold leading-[1.45] tracking-[-0.015em] text-ink-primary">
               {interactive ? (
                 <Link
                   to={`/post/${post.id}`}
@@ -69,7 +69,7 @@ export function PostCard({
             {publicInfo.attributes.map((attr) => (
               <span
                 key={attr}
-                className="rounded-[6px] bg-surface-subtle px-2 py-1 text-caption text-ink-secondary"
+                className="inline-flex h-6 items-center rounded-[6px] border border-line bg-surface-subtle px-2 text-caption leading-none text-ink-secondary"
               >
                 {attr}
               </span>
@@ -79,32 +79,34 @@ export function PostCard({
       </div>
 
       <div className="mt-4 border-t border-line pt-3">
-        <div className="flex items-center justify-between gap-2 text-caption text-ink-secondary">
-          <span className="inline-flex min-w-0 items-center gap-2">
+        <div className="flex items-center justify-between gap-3 text-caption leading-none text-ink-secondary">
+          <span className="inline-flex min-w-0 items-center gap-1">
             <MapPin
               size={16}
               strokeWidth={1.5}
               className="shrink-0 text-ink-muted"
               aria-hidden="true"
             />
-            <span className="truncate">{locationName}</span>
+            <span className="truncate leading-snug">{locationName}</span>
           </span>
           <span className="inline-flex shrink-0 items-center gap-1 tabular-nums">
             <Clock size={16} strokeWidth={1.5} className="text-ink-muted" aria-hidden="true" />
-            {relativeTime}
+            <span>{relativeTime}</span>
           </span>
         </div>
 
-        <div className="mt-3 flex items-center justify-between gap-2 text-caption">
+        <div className="mt-3 flex min-h-[20px] items-center justify-between gap-2 text-caption leading-none">
           {bestMatch?.level === 'high' ? (
             <span className="inline-flex items-center gap-2 font-medium text-accent-text tabular-nums">
               <span aria-hidden="true" className="h-2 w-2 rounded-pill bg-accent" />
-              {EN.home.feed.highMatchPrefix} · {bestMatch.total}%
+              <span>
+                {EN.home.feed.highMatchPrefix} · {bestMatch.total}%
+              </span>
             </span>
           ) : post.kind === 'found' ? (
-            <span className="inline-flex items-center gap-2 text-ink-secondary">
+            <span className="inline-flex items-center gap-1 text-ink-secondary">
               <Lock size={16} strokeWidth={1.5} className="text-ink-muted" aria-hidden="true" />
-              {EN.home.feed.privacyProtected}
+              <span>{EN.home.feed.privacyProtected}</span>
             </span>
           ) : (
             <span />
@@ -113,9 +115,9 @@ export function PostCard({
           {interactive ? (
             <Link
               to={`/post/${post.id}`}
-              className="inline-flex items-center gap-1 font-medium text-primary-text transition-colors duration-fast hover:underline"
+              className="inline-flex shrink-0 items-center gap-1 font-medium text-primary-text transition-colors duration-fast hover:underline"
             >
-              {EN.home.feed.viewDetails}
+              <span>{EN.home.feed.viewDetails}</span>
               <ArrowUpRight size={16} strokeWidth={1.5} aria-hidden="true" />
             </Link>
           ) : (

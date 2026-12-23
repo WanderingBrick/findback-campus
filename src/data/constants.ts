@@ -12,14 +12,14 @@ export const ITEM_CATEGORIES: readonly ItemCategory[] = [
 ];
 
 export const CATEGORY_EMOJIS: Readonly<Record<ItemCategory, string>> = {
-  umbrella: '☂️',
-  electronics: '🎧',
-  documents: '🪪',
-  keys: '🔑',
-  clothing: '🧥',
-  bottle: '💧',
-  bag: '🎒',
-  other: '📦',
+  umbrella: 'umbrella',
+  electronics: 'headphones',
+  documents: 'file-text',
+  keys: 'key-round',
+  clothing: 'shirt',
+  bottle: 'cup-soda',
+  bag: 'backpack',
+  other: 'shapes',
 };
 
 export const SUGGESTED_ATTRIBUTES: readonly string[] = [

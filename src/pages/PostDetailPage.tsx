@@ -5,7 +5,6 @@ import {
   Lock,
   MapPin,
   Plus,
-  SearchX,
   ShieldCheck,
   Tag,
   XCircle,
@@ -13,8 +12,9 @@ import {
 import { useMemo, useState } from 'react';
 import { Link, useLocation, useParams } from 'react-router-dom';
 import { CategoryBadge, DemoBadge, KindBadge, StatusBadge } from '../components/Badges';
+import { CategoryIcon } from '../components/CategoryIcon';
 import { ClaimDialog } from '../components/ClaimDialog';
-import { ItemEmojiThumb } from '../components/ItemEmojiThumb';
+import { EmptyStateIllustration } from '../components/EmptyStateIllustration';
 import { MatchCandidateCard } from '../components/MatchCandidateCard';
 import { StatusStepper } from '../components/StatusStepper';
 import { CAMPUS_LOCATION_MAP } from '../data/locations';
@@ -90,9 +90,7 @@ export function PostDetailPage() {
         </Link>
 
         <div className="mt-6 flex flex-col items-center rounded-card border border-line bg-surface-card px-6 py-12 text-center shadow-card">
-          <div className="flex h-10 w-10 items-center justify-center rounded-control bg-surface-subtle text-ink-secondary">
-            <SearchX size={20} strokeWidth={1.5} aria-hidden="true" />
-          </div>
+          <EmptyStateIllustration />
           <h1 className="mt-4 text-section-title text-ink-primary">{EN.detail.notFoundTitle}</h1>
           <p className="mt-2 text-body text-ink-secondary">{EN.detail.notFoundDescription}</p>
           <Link
@@ -144,7 +142,7 @@ export function PostDetailPage() {
       >
         <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
           <div className="flex items-start gap-4">
-            <ItemEmojiThumb emoji={publicInfo.photoEmoji} category={publicInfo.category} />
+            <CategoryIcon category={publicInfo.category} />
 
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2">
@@ -244,11 +242,11 @@ export function PostDetailPage() {
             <p className="text-caption font-medium text-ink-secondary">
               {EN.detail.attributesLabel}
             </p>
-            <div className="mt-2 flex flex-wrap gap-2">
+            <div className="mt-2 flex flex-wrap items-center gap-2">
               {publicInfo.attributes.map((attr) => (
                 <span
                   key={attr}
-                  className="rounded-[6px] bg-surface-subtle px-2 py-1 text-caption text-ink-primary"
+                  className="inline-flex h-6 items-center rounded-[6px] border border-line bg-surface-subtle px-2 text-caption leading-none text-ink-primary"
                 >
                   {attr}
                 </span>
@@ -352,9 +350,7 @@ export function PostDetailPage() {
 
         {visibleMatches.length === 0 ? (
           <div className="flex flex-col items-center rounded-card border border-line bg-surface-card px-6 py-12 text-center shadow-card">
-            <div className="flex h-10 w-10 items-center justify-center rounded-control bg-surface-subtle text-ink-secondary">
-              <SearchX size={20} strokeWidth={1.5} aria-hidden="true" />
-            </div>
+            <EmptyStateIllustration />
             <p className="mt-4 max-w-md text-body text-ink-secondary">
               {EN.detail.noMatchesMessage}
             </p>

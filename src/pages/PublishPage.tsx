@@ -344,7 +344,7 @@ export function PublishPage() {
                     >
                       {ITEM_CATEGORIES.map((category) => (
                         <option key={category} value={category}>
-                          {CATEGORY_EMOJIS[category]} {EN.categories[category]}
+                          {EN.categories[category]}
                         </option>
                       ))}
                     </select>

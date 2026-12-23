@@ -1,7 +1,8 @@
-import { Compass, Moon, Plus, Sun } from 'lucide-react';
+import { Moon, Plus, Sun } from 'lucide-react';
 import { Link, NavLink } from 'react-router-dom';
 import { EN } from '../i18n/en';
 import { useThemeStore } from '../store/themeStore';
+import { BrandMark } from './BrandMark';
 
 export function Header() {
   const { theme, toggleTheme } = useThemeStore();
@@ -11,12 +12,10 @@ export function Header() {
       <div className="mx-auto flex h-full max-w-page items-center justify-between gap-2 px-6">
         <Link
           to="/"
-          className="inline-flex shrink-0 items-center gap-1 rounded-control py-1 text-ink-primary transition-colors duration-fast hover:text-primary-text sm:gap-2"
+          className="inline-flex shrink-0 items-center gap-2 rounded-control py-1 text-ink-primary transition-colors duration-fast hover:text-primary-text"
         >
-          <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-control bg-primary text-white">
-            <Compass size={16} strokeWidth={1.5} aria-hidden="true" />
-          </span>
-          <span className="whitespace-nowrap text-[14px] font-semibold tracking-[-0.01em] sm:text-[15px]">
+          <BrandMark size={28} />
+          <span className="whitespace-nowrap text-[14px] font-semibold tracking-[-0.015em] sm:text-[15px]">
             <span className="sm:hidden">{EN.brand.shortName}</span>
             <span className="hidden sm:inline">{EN.brand.name}</span>
           </span>
