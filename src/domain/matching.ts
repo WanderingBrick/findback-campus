@@ -43,6 +43,8 @@ export const RELATED_CATEGORY_PAIRS: readonly (readonly [ItemCategory, ItemCateg
 export const RELATED_CATEGORY_POINTS = 10;
 
 export const SAME_BUILDING_POINTS = 14;
+/** Cross-building score ceiling so another building never outscores the same building. */
+export const DIFFERENT_BUILDING_MAX_POINTS = 13;
 /** Distance (m) over which cross-building location points decay by a factor of e. */
 export const LOCATION_DECAY_METERS = 800;
 
@@ -159,7 +161,8 @@ function scoreLocation(lost: PublicPost, found: PublicPost, context: MatchContex
   }
 
   const meters = haversineMeters(lostLocation, foundLocation);
-  const points = Math.max(0, Math.round(max * Math.exp(-meters / LOCATION_DECAY_METERS)));
+  const rawPoints = Math.round(max * Math.exp(-meters / LOCATION_DECAY_METERS));
+  const points = Math.min(DIFFERENT_BUILDING_MAX_POINTS, Math.max(0, rawPoints));
   return {
     factor: makeFactor(
       'location',
@@ -309,15 +312,31 @@ function scoreUniqueMark(lost: PublicPost, found: PublicPost): FactorOutcome {
   }
 
   const list = (marks: Map<string, string>): string => [...marks.values()].join(', ');
-  let reason: string;
   if (lostMarks.size === 0) {
-    reason = `Only the found item lists a distinguishing mark (${list(foundMarks)}) (+0)`;
-  } else if (foundMarks.size === 0) {
-    reason = `Only the lost item lists a distinguishing mark (${list(lostMarks)}) (+0)`;
-  } else {
-    reason = `Distinguishing marks differ: lost ${list(lostMarks)} vs found ${list(foundMarks)} (+0)`;
+    return {
+      factor: makeFactor(
+        'uniqueMark',
+        NEUTRAL_MARK_POINTS,
+        `Only the found item lists a distinguishing mark (${list(foundMarks)}): neutral (+${NEUTRAL_MARK_POINTS})`,
+      ),
+    };
   }
-  return { factor: makeFactor('uniqueMark', 0, reason) };
+  if (foundMarks.size === 0) {
+    return {
+      factor: makeFactor(
+        'uniqueMark',
+        NEUTRAL_MARK_POINTS,
+        `Only the lost item lists a distinguishing mark (${list(lostMarks)}): neutral (+${NEUTRAL_MARK_POINTS})`,
+      ),
+    };
+  }
+  return {
+    factor: makeFactor(
+      'uniqueMark',
+      0,
+      `Distinguishing marks differ: lost ${list(lostMarks)} vs found ${list(foundMarks)} (+0)`,
+    ),
+  };
 }
 
 /**

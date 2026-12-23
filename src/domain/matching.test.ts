@@ -3,7 +3,10 @@ import { HOUR, LOCATIONS, T0, makeFound, makeLost } from './__fixtures__/posts';
 import { haversineMeters } from './geo';
 import {
   CATEGORY_MISMATCH_CAP,
+  DIFFERENT_BUILDING_MAX_POINTS,
+  NEUTRAL_MARK_POINTS,
   RARE_MARK_WORDS,
+  SAME_BUILDING_POINTS,
   SCORE_WEIGHTS,
   TIME_CONTRADICTION_CAP,
   classifyLevel,
@@ -205,7 +208,31 @@ describe('location factor', () => {
     expect(remote.reason).toMatch(/about 5\d{3} m apart \(\+0\)/);
   });
 
-  it('matches the documented formula round(20 * exp(-d / 800))', () => {
+  it('caps close cross-building distances at 13 so they stay below same-building (14)', () => {
+    const adjacent: MatchContext = {
+      locations: {
+        a: { id: 'a', name: 'Library East Exit', building: 'Library', lat: 31.23, lng: 121.47 },
+        b: {
+          id: 'b',
+          name: 'Annex West Door',
+          building: 'Library Annex',
+          lat: 31.2304,
+          lng: 121.47,
+        },
+      },
+    };
+    const result = scoreMatch(
+      makeLost({ locationId: 'a' }),
+      makeFound({ locationId: 'b' }),
+      adjacent,
+    );
+    const factor = factorOf(result, 'location');
+    expect(factor.points).toBe(DIFFERENT_BUILDING_MAX_POINTS);
+    expect(factor.points).toBeLessThan(SAME_BUILDING_POINTS);
+    expect(factor.reason).toMatch(/Different buildings, about 4\d m apart \(\+13\)/);
+  });
+
+  it('matches the documented formula round(20 * exp(-d / 800)) when below the cross-building cap', () => {
     const lostLocation = LOCATIONS['library-study'];
     const targetLocation = LOCATIONS['eng-hall'];
     if (!lostLocation || !targetLocation) throw new Error('fixture missing');
@@ -386,14 +413,16 @@ describe('unique mark factor', () => {
     expect(factor.reason).toContain('neutral');
   });
 
-  it('awards 0 when only one side lists a mark, and says which', () => {
+  it('awards the neutral 4 when only one side lists a mark, and says which', () => {
     const lostOnly = markFor(['sticker'], ['black']);
-    expect(lostOnly.points).toBe(0);
+    expect(lostOnly.points).toBe(NEUTRAL_MARK_POINTS);
     expect(lostOnly.reason).toContain('Only the lost item');
+    expect(lostOnly.reason).toContain('neutral');
 
     const foundOnly = markFor(['black'], ['sticker']);
-    expect(foundOnly.points).toBe(0);
+    expect(foundOnly.points).toBe(NEUTRAL_MARK_POINTS);
     expect(foundOnly.reason).toContain('Only the found item');
+    expect(foundOnly.reason).toContain('neutral');
   });
 
   it('keeps a rare-mark vocabulary that includes the documented examples', () => {
@@ -448,8 +477,8 @@ describe('levels and boundaries', () => {
 
   it('rounds the factor sum to a whole-number total', () => {
     const result = score(makeLost(), makeFound({ attributes: ['folding', 'black'] }));
-    // 30 + 20 + 20 + 16.7 + 0 (one-sided mark) = 86.7 -> 87
-    expect(result.total).toBe(87);
+    // 30 + 20 + 20 + 16.7 + 4 (one-sided mark neutral) = 90.7 -> 91
+    expect(result.total).toBe(91);
     expect(Number.isInteger(result.total)).toBe(true);
   });
 });
