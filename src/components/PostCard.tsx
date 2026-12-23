@@ -14,9 +14,17 @@ interface PostCardProps {
   bestMatch: BestMatchSummary | null;
   now: number;
   index: number;
+  interactive?: boolean;
 }
 
-export function PostCard({ post, locationName, bestMatch, now, index }: PostCardProps) {
+export function PostCard({
+  post,
+  locationName,
+  bestMatch,
+  now,
+  index,
+  interactive = true,
+}: PostCardProps) {
   const { publicInfo } = post;
   const staggerDelayMs = Math.min(index, 7) * 30;
   const relativeTime = formatRelativeTime(publicInfo.eventTime, now);
@@ -40,12 +48,16 @@ export function PostCard({ post, locationName, bestMatch, now, index }: PostCard
             </div>
 
             <h2 className="mt-2 line-clamp-2 text-card-title text-ink-primary">
-              <Link
-                to={`/post/${post.id}`}
-                className="rounded-sm transition-colors duration-fast hover:text-primary-text"
-              >
-                {publicInfo.title}
-              </Link>
+              {interactive ? (
+                <Link
+                  to={`/post/${post.id}`}
+                  className="rounded-sm transition-colors duration-fast hover:text-primary-text"
+                >
+                  {publicInfo.title}
+                </Link>
+              ) : (
+                <span>{publicInfo.title}</span>
+              )}
             </h2>
           </div>
         </div>
@@ -98,13 +110,17 @@ export function PostCard({ post, locationName, bestMatch, now, index }: PostCard
             <span />
           )}
 
-          <Link
-            to={`/post/${post.id}`}
-            className="inline-flex items-center gap-1 font-medium text-primary-text transition-colors duration-fast hover:underline"
-          >
-            {EN.home.feed.viewDetails}
-            <ArrowUpRight size={16} strokeWidth={1.5} aria-hidden="true" />
-          </Link>
+          {interactive ? (
+            <Link
+              to={`/post/${post.id}`}
+              className="inline-flex items-center gap-1 font-medium text-primary-text transition-colors duration-fast hover:underline"
+            >
+              {EN.home.feed.viewDetails}
+              <ArrowUpRight size={16} strokeWidth={1.5} aria-hidden="true" />
+            </Link>
+          ) : (
+            <span className="text-caption text-ink-muted">{EN.home.feed.previewFooterLabel}</span>
+          )}
         </div>
       </div>
     </article>

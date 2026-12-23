@@ -18,3 +18,18 @@ export function formatRelativeTime(timestamp: number, now: number): string {
   }
   return `${Math.floor(diffMs / DAY_MS)}d ago`;
 }
+
+const pad2 = (n: number): string => String(n).padStart(2, '0');
+
+/** Format a Unix timestamp (ms) into an HTML datetime-local input value (YYYY-MM-DDTHH:mm). */
+export function toDateTimeLocalValue(timestamp: number): string {
+  const d = new Date(timestamp);
+  return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}T${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
+}
+
+/** Parse an HTML datetime-local value into a Unix timestamp (ms), or null when invalid/empty. */
+export function fromDateTimeLocalValue(value: string): number | null {
+  if (value.trim().length === 0) return null;
+  const parsed = Date.parse(value);
+  return Number.isFinite(parsed) ? parsed : null;
+}

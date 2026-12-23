@@ -5,6 +5,7 @@
  */
 
 :root {
+  color-scheme: light;
   /* Brand & Accent */
   --color-primary: #0f766e;
   --color-primary-hover: #115e59;
@@ -106,6 +107,7 @@
 }
 
 .dark {
+  color-scheme: dark;
   /* Brand & Accent tuned for dark stone surfaces (not naive inversion) */
   --color-primary: #0f766e;
   --color-primary-hover: #115e59;

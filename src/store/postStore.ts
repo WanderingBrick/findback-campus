@@ -7,6 +7,7 @@ import type { ItemCategory, Post, PostKind } from '../domain/types';
 interface PostStoreState {
   posts: Post[];
   filters: FeedFilters;
+  addPost: (post: Post) => void;
   setKind: (kind: PostKind) => void;
   setCategory: (category: ItemCategory | 'all') => void;
   setLocationId: (locationId: string | 'all') => void;
@@ -21,6 +22,10 @@ export const usePostStore = create<PostStoreState>()(
     (set) => ({
       posts: createDemoPosts(Date.now()),
       filters: DEFAULT_FEED_FILTERS,
+      addPost: (post) =>
+        set((state) => ({
+          posts: [post, ...state.posts],
+        })),
       setKind: (kind) => set((state) => ({ filters: { ...state.filters, kind } })),
       setCategory: (category) => set((state) => ({ filters: { ...state.filters, category } })),
       setLocationId: (locationId) =>

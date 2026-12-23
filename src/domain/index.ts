@@ -10,3 +10,4 @@ export * from './geo';
 export * from './privacy';
 export * from './matching';
 export * from './search';
+export * from './publish';

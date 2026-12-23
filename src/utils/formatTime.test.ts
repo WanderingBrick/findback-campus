@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { HOUR_MS } from '../domain/matching';
-import { formatRelativeTime } from './formatTime';
+import { formatRelativeTime, fromDateTimeLocalValue, toDateTimeLocalValue } from './formatTime';
 
 const NOW = Date.UTC(2026, 11, 23, 12, 0, 0);
 
@@ -12,5 +12,15 @@ describe('formatRelativeTime', () => {
     expect(formatRelativeTime(NOW - 14 * HOUR_MS, NOW)).toBe('14h ago');
     expect(formatRelativeTime(NOW - 36 * HOUR_MS, NOW)).toBe('36h ago');
     expect(formatRelativeTime(NOW - 50 * HOUR_MS, NOW)).toBe('2d ago');
+  });
+});
+
+describe('datetime-local helpers', () => {
+  it('round-trips timestamps to minute precision and rejects empty/invalid strings', () => {
+    const formatted = toDateTimeLocalValue(NOW);
+    expect(formatted).toMatch(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/);
+    expect(fromDateTimeLocalValue(formatted)).toBe(NOW);
+    expect(fromDateTimeLocalValue('')).toBeNull();
+    expect(fromDateTimeLocalValue('not-a-date')).toBeNull();
   });
 });
