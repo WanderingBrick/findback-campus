@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { HOUR_MS } from '../domain/matching';
-import { formatRelativeTime, fromDateTimeLocalValue, toDateTimeLocalValue } from './formatTime';
+import {
+  formatDateTime,
+  formatRelativeTime,
+  fromDateTimeLocalValue,
+  toDateTimeLocalValue,
+} from './formatTime';
 
 const NOW = Date.UTC(2026, 11, 23, 12, 0, 0);
 
@@ -22,5 +27,6 @@ describe('datetime-local helpers', () => {
     expect(fromDateTimeLocalValue(formatted)).toBe(NOW);
     expect(fromDateTimeLocalValue('')).toBeNull();
     expect(fromDateTimeLocalValue('not-a-date')).toBeNull();
+    expect(formatDateTime(NOW)).toContain('2026');
   });
 });

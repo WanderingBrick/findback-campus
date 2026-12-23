@@ -11,6 +11,7 @@ import {
   TIME_CONTRADICTION_CAP,
   classifyLevel,
   rankMatches,
+  rankMatchesForPost,
   scoreMatch,
 } from './matching';
 import { toPublicPost } from './privacy';
@@ -561,5 +562,39 @@ describe('rankMatches', () => {
   it('preserves the original post objects', () => {
     const ranked = rankMatches(lost, [best], context);
     expect(ranked[0]?.post).toBe(best);
+  });
+});
+
+describe('rankMatchesForPost', () => {
+  const lost = makeLost({}, { id: 'lost-main' });
+  const foundHigh = makeFound({}, { id: 'found-high', createdAt: T0 + 4 * HOUR });
+  const foundTieOlder = makeFound({}, { id: 'found-a', createdAt: T0 + 2 * HOUR });
+  const foundTieSame = makeFound({}, { id: 'found-b', createdAt: T0 + 2 * HOUR });
+  const foundClosed = makeFound({}, { id: 'found-closed', status: 'closed' });
+  const foundLow = makeFound({ category: 'keys' }, { id: 'found-low' });
+
+  it('ranks active opposite-kind candidates for a lost post and skips inactive by default', () => {
+    const ranked = rankMatchesForPost(
+      lost,
+      [lost, foundLow, foundTieSame, foundClosed, foundTieOlder, foundHigh],
+      context,
+    );
+    expect(ranked.map((e) => e.post.id)).toEqual(['found-high', 'found-a', 'found-b', 'found-low']);
+  });
+
+  it('ranks opposite-kind lost candidates when given a found post', () => {
+    const otherLost = makeLost({ category: 'bottle' }, { id: 'lost-other' });
+    const ranked = rankMatchesForPost(foundHigh, [foundHigh, otherLost, lost], context);
+    expect(ranked.map((e) => e.post.id)).toEqual(['lost-main', 'lost-other']);
+    expect(ranked[0]?.result.total).toBe(100);
+    expect(ranked[1]?.result.total).toBe(49);
+  });
+
+  it('respects minScore and includeInactive options', () => {
+    const withInactive = rankMatchesForPost(lost, [foundClosed, foundLow], context, {
+      includeInactive: true,
+      minScore: 70,
+    });
+    expect(withInactive.map((e) => e.post.id)).toEqual(['found-closed']);
   });
 });

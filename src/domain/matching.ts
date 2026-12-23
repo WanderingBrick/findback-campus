@@ -381,6 +381,8 @@ export interface RankedMatch<T extends PublicPost> {
 export interface RankOptions {
   /** Drop candidates scoring below this total. Defaults to 0 (keep all). */
   minScore?: number;
+  /** Include closed/claimed/returned candidates. Defaults to false (open/matched only). */
+  includeInactive?: boolean;
 }
 
 /**
@@ -398,6 +400,43 @@ export function rankMatches<T extends PublicPost>(
   return candidates
     .filter((candidate) => candidate.kind === 'found')
     .map((post) => ({ post, result: scoreMatch(lost, post, context) }))
+    .filter((entry) => entry.result.total >= minScore)
+    .sort(
+      (x, y) =>
+        y.result.total - x.result.total ||
+        y.post.createdAt - x.post.createdAt ||
+        x.post.id.localeCompare(y.post.id),
+    );
+}
+
+/**
+ * Bidirectional ranking for a detail page: scores opposite-kind candidates for either a lost
+ * or a found post, keeping open/matched items by default, sorted descending by total score.
+ */
+export function rankMatchesForPost<T extends PublicPost>(
+  subject: PublicPost,
+  allPosts: readonly T[],
+  context: MatchContext,
+  options: RankOptions = {},
+): RankedMatch<T>[] {
+  const minScore = options.minScore ?? 0;
+  const includeInactive = options.includeInactive ?? false;
+
+  return allPosts
+    .filter((candidate) => {
+      if (candidate.id === subject.id || candidate.kind === subject.kind) return false;
+      if (!includeInactive && candidate.status !== 'open' && candidate.status !== 'matched') {
+        return false;
+      }
+      return true;
+    })
+    .map((post) => ({
+      post,
+      result:
+        subject.kind === 'lost'
+          ? scoreMatch(subject, post, context)
+          : scoreMatch(post, subject, context),
+    }))
     .filter((entry) => entry.result.total >= minScore)
     .sort(
       (x, y) =>

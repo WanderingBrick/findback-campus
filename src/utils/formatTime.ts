@@ -27,6 +27,17 @@ export function toDateTimeLocalValue(timestamp: number): string {
   return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}T${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
 }
 
+/** Format a Unix timestamp (ms) into a concise human-readable English date & time. */
+export function formatDateTime(timestamp: number): string {
+  return new Intl.DateTimeFormat('en-US', {
+    month: 'short',
+    day: 'numeric',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+  }).format(new Date(timestamp));
+}
+
 /** Parse an HTML datetime-local value into a Unix timestamp (ms), or null when invalid/empty. */
 export function fromDateTimeLocalValue(value: string): number | null {
   if (value.trim().length === 0) return null;

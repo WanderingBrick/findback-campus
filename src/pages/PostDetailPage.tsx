@@ -1,14 +1,30 @@
-import { ArrowLeft, CheckCircle2 } from 'lucide-react';
-import { useMemo } from 'react';
+import {
+  ArrowLeft,
+  CheckCircle2,
+  Clock,
+  Lock,
+  MapPin,
+  Plus,
+  SearchX,
+  ShieldCheck,
+  Tag,
+} from 'lucide-react';
+import { useMemo, useState } from 'react';
 import { Link, useLocation, useParams } from 'react-router-dom';
-import { CategoryBadge, StatusBadge } from '../components/Badges';
+import { CategoryBadge, DemoBadge, KindBadge, StatusBadge } from '../components/Badges';
+import { ItemEmojiThumb } from '../components/ItemEmojiThumb';
+import { MatchCandidateCard } from '../components/MatchCandidateCard';
+import { StatusStepper } from '../components/StatusStepper';
 import { CAMPUS_LOCATION_MAP } from '../data/locations';
-import { scoreMatch } from '../domain/matching';
+import { LEVEL_THRESHOLDS, rankMatchesForPost } from '../domain/matching';
 import { toPublicPost } from '../domain/privacy';
 import { EN } from '../i18n/en';
 import { usePostStore } from '../store/postStore';
+import { formatDateTime, formatRelativeTime } from '../utils/formatTime';
 
 const MATCH_CONTEXT = { locations: CAMPUS_LOCATION_MAP };
+
+type ScoreThreshold = 'all' | 'medium' | 'high';
 
 export function PostDetailPage() {
   const { id } = useParams<{ id: string }>();
@@ -18,91 +34,313 @@ export function PostDetailPage() {
   );
   const posts = usePostStore((state) => state.posts);
 
-  // Physically strip verification & handoverInfo before rendering or scoring.
+  const [threshold, setThreshold] = useState<ScoreThreshold>('all');
+  const [renderNow] = useState(() => Date.now());
+
+  // Privacy isolation: strip verification & handoverInfo before rendering or matching.
   const publicPosts = useMemo(() => posts.map(toPublicPost), [posts]);
-  const currentPost = useMemo(
-    () => publicPosts.find((p) => p.id === id) ?? null,
-    [publicPosts, id],
+  const post = useMemo(() => publicPosts.find((p) => p.id === id) ?? null, [publicPosts, id]);
+
+  const allMatches = useMemo(() => {
+    if (!post) return [];
+    return rankMatchesForPost(post, publicPosts, MATCH_CONTEXT);
+  }, [post, publicPosts]);
+
+  const visibleMatches = useMemo(() => {
+    if (threshold === 'high') {
+      return allMatches.filter((m) => m.result.total >= LEVEL_THRESHOLDS.high);
+    }
+    if (threshold === 'medium') {
+      return allMatches.filter((m) => m.result.total >= LEVEL_THRESHOLDS.medium);
+    }
+    return allMatches;
+  }, [allMatches, threshold]);
+
+  const highMatchCount = useMemo(
+    () => allMatches.filter((m) => m.result.level === 'high').length,
+    [allMatches],
   );
 
-  const matchSummary = useMemo(() => {
-    if (!currentPost) return null;
-    const candidates = publicPosts.filter(
-      (p) => p.kind !== currentPost.kind && (p.status === 'open' || p.status === 'matched'),
+  if (!post) {
+    return (
+      <section className="py-8">
+        <Link
+          to="/"
+          className="inline-flex items-center gap-2 rounded-control text-body font-medium text-ink-secondary transition-colors duration-fast hover:text-ink-primary"
+        >
+          <ArrowLeft size={16} strokeWidth={1.5} aria-hidden="true" />
+          {EN.detail.backToFeed}
+        </Link>
+
+        <div className="mt-6 flex flex-col items-center rounded-card border border-line bg-surface-card px-6 py-12 text-center shadow-card">
+          <div className="flex h-10 w-10 items-center justify-center rounded-control bg-surface-subtle text-ink-secondary">
+            <SearchX size={20} strokeWidth={1.5} aria-hidden="true" />
+          </div>
+          <h1 className="mt-4 text-section-title text-ink-primary">{EN.detail.notFoundTitle}</h1>
+          <p className="mt-2 text-body text-ink-secondary">{EN.detail.notFoundDescription}</p>
+          <Link
+            to="/"
+            className="mt-6 inline-flex h-9 items-center rounded-control bg-primary px-4 text-body font-medium text-white transition-colors duration-fast hover:bg-primary-hover"
+          >
+            {EN.detail.backToFeed}
+          </Link>
+        </div>
+      </section>
     );
-    const scores = candidates.map((candidate) =>
-      currentPost.kind === 'lost'
-        ? scoreMatch(currentPost, candidate, MATCH_CONTEXT)
-        : scoreMatch(candidate, currentPost, MATCH_CONTEXT),
-    );
-    const topScore = scores.reduce((best, r) => Math.max(best, r.total), 0);
-    return { count: scores.length, topScore };
-  }, [currentPost, publicPosts]);
+  }
+
+  const { publicInfo } = post;
+  const campusLocation = CAMPUS_LOCATION_MAP[publicInfo.locationId];
+  const locationDisplay = campusLocation
+    ? `${campusLocation.name} · ${campusLocation.building}`
+    : EN.home.feed.unknownLocation;
+
+  const candidateUnit =
+    allMatches.length === 1 ? EN.detail.candidatesCountSingular : EN.detail.candidatesCountPlural;
+  const highUnit =
+    highMatchCount === 1 ? EN.detail.highMatchesCountSingular : EN.detail.highMatchesCountPlural;
 
   return (
-    <section className="py-8">
+    <div className="pt-8">
       <Link
         to="/"
         className="inline-flex items-center gap-2 rounded-control text-body font-medium text-ink-secondary transition-colors duration-fast hover:text-ink-primary"
       >
         <ArrowLeft size={16} strokeWidth={1.5} aria-hidden="true" />
-        {EN.shells.backToFeed}
+        {EN.detail.backToFeed}
       </Link>
 
-      <div className="mt-6 max-w-2xl rounded-card border border-line bg-surface-card p-6 shadow-card">
-        {justPublished && currentPost && (
-          <div className="mb-4 flex items-center gap-2 rounded-control border border-line bg-primary-tint px-4 py-3 text-body font-medium text-primary-text">
-            <CheckCircle2 size={18} strokeWidth={1.5} className="shrink-0" aria-hidden="true" />
-            <span>{EN.shells.postDetail.savedNoticeTitle}</span>
+      {justPublished && (
+        <div
+          role="status"
+          className="mt-4 flex items-center gap-3 rounded-card border border-line bg-primary-tint px-4 py-3 text-body font-medium text-primary-text"
+        >
+          <CheckCircle2 size={18} strokeWidth={1.5} className="shrink-0" aria-hidden="true" />
+          <span>{EN.detail.savedNotice}</span>
+        </div>
+      )}
+
+      {/* Full Public Item Card */}
+      <section
+        aria-labelledby="post-detail-title"
+        className="mt-6 rounded-card border border-line bg-surface-card p-6 shadow-card"
+      >
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+          <div className="flex items-start gap-4">
+            <ItemEmojiThumb emoji={publicInfo.photoEmoji} category={publicInfo.category} />
+
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-2">
+                <KindBadge kind={post.kind} />
+                <CategoryBadge category={publicInfo.category} />
+                <StatusBadge status={post.status} />
+                {post.isDemo && <DemoBadge />}
+              </div>
+
+              <h1 id="post-detail-title" className="mt-2 text-page-title text-ink-primary">
+                {publicInfo.title}
+              </h1>
+            </div>
+          </div>
+
+          {post.kind === 'found' && (post.status === 'open' || post.status === 'matched') && (
+            <Link
+              to={`/claim/${post.id}`}
+              className="inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-control bg-primary px-4 text-body font-medium text-white transition-colors duration-fast hover:bg-primary-hover"
+            >
+              <ShieldCheck size={16} strokeWidth={1.5} aria-hidden="true" />
+              <span>{EN.detail.claimThisItem}</span>
+            </Link>
+          )}
+        </div>
+
+        <p className="mt-4 text-body text-ink-secondary">{publicInfo.description}</p>
+
+        {/* Structured public metadata */}
+        <dl className="mt-6 grid grid-cols-1 gap-4 border-t border-line pt-5 sm:grid-cols-2 lg:grid-cols-4">
+          <div>
+            <dt className="inline-flex items-center gap-1 text-caption font-medium text-ink-secondary">
+              <MapPin size={16} strokeWidth={1.5} className="text-ink-muted" aria-hidden="true" />
+              <span>{EN.detail.locationLabel}</span>
+            </dt>
+            <dd className="mt-1 text-body text-ink-primary">{locationDisplay}</dd>
+          </div>
+
+          <div>
+            <dt className="inline-flex items-center gap-1 text-caption font-medium text-ink-secondary">
+              <Clock size={16} strokeWidth={1.5} className="text-ink-muted" aria-hidden="true" />
+              <span>
+                {post.kind === 'lost' ? EN.detail.timeLostLabel : EN.detail.timeFoundLabel}
+              </span>
+            </dt>
+            <dd className="mt-1 text-body text-ink-primary tabular-nums">
+              {formatDateTime(publicInfo.eventTime)}{' '}
+              <span className="text-caption text-ink-secondary">
+                ({formatRelativeTime(publicInfo.eventTime, renderNow)})
+              </span>
+            </dd>
+          </div>
+
+          <div>
+            <dt className="inline-flex items-center gap-1 text-caption font-medium text-ink-secondary">
+              <Tag size={16} strokeWidth={1.5} className="text-ink-muted" aria-hidden="true" />
+              <span>{EN.detail.colorLabel}</span>
+            </dt>
+            <dd className="mt-1 text-body capitalize text-ink-primary">{publicInfo.color}</dd>
+          </div>
+
+          <div>
+            <dt className="text-caption font-medium text-ink-secondary">{EN.detail.brandLabel}</dt>
+            <dd className="mt-1 text-body text-ink-primary">
+              {publicInfo.brand ?? EN.detail.brandUnlisted}
+            </dd>
+          </div>
+        </dl>
+
+        {publicInfo.attributes.length > 0 && (
+          <div className="mt-5 border-t border-line pt-4">
+            <p className="text-caption font-medium text-ink-secondary">
+              {EN.detail.attributesLabel}
+            </p>
+            <div className="mt-2 flex flex-wrap gap-2">
+              {publicInfo.attributes.map((attr) => (
+                <span
+                  key={attr}
+                  className="rounded-[6px] bg-surface-subtle px-2 py-1 text-caption text-ink-primary"
+                >
+                  {attr}
+                </span>
+              ))}
+            </div>
           </div>
         )}
 
-        <span className="inline-flex items-center rounded-pill bg-surface-subtle px-3 py-1 text-badge uppercase text-ink-secondary">
-          {EN.shells.stageBadge}
-        </span>
+        {/* Lifecycle status progression */}
+        <div className="mt-5 border-t border-line pt-4">
+          <p className="mb-2 text-caption font-medium text-ink-secondary">
+            {EN.detail.statusProgressLabel}
+          </p>
+          <StatusStepper status={post.status} />
+        </div>
 
-        {currentPost ? (
-          <>
-            <div className="mt-3 flex flex-wrap items-center gap-2">
-              <CategoryBadge category={currentPost.publicInfo.category} />
-              <StatusBadge status={currentPost.status} />
-            </div>
-            <h1 className="mt-2 text-page-title text-ink-primary">
-              {currentPost.publicInfo.title}
-            </h1>
-            <p className="mt-2 text-body text-ink-secondary">
-              {currentPost.publicInfo.description}
-            </p>
-
-            {matchSummary && (
-              <div className="mt-4 border-t border-line pt-4 text-body text-ink-primary tabular-nums">
-                <span className="font-medium">{EN.shells.postDetail.matchesComputedPrefix}: </span>
-                {matchSummary.count > 0 ? (
-                  <span>
-                    {matchSummary.count}{' '}
-                    {matchSummary.count === 1
-                      ? EN.shells.postDetail.candidateSingular
-                      : EN.shells.postDetail.candidatePlural}{' '}
-                    ({EN.shells.postDetail.topScorePrefix}:{' '}
-                    <strong>{matchSummary.topScore}%</strong>)
-                  </span>
-                ) : (
-                  <span className="text-ink-secondary">
-                    {EN.shells.postDetail.noOppositeCandidates}
-                  </span>
-                )}
-              </div>
-            )}
-          </>
-        ) : (
-          <>
-            <h1 className="mt-3 text-page-title text-ink-primary">{EN.shells.postDetail.title}</h1>
-            <p className="mt-2 text-body text-ink-secondary">{EN.shells.postDetail.notFound}</p>
-          </>
+        {/* Found-item public privacy notice (zero private text rendered) */}
+        {post.kind === 'found' && (
+          <div className="mt-5 flex items-start gap-2 rounded-control border border-line bg-primary-tint px-4 py-3 text-caption text-ink-secondary">
+            <Lock
+              size={16}
+              strokeWidth={1.5}
+              className="mt-1 shrink-0 text-primary-text"
+              aria-hidden="true"
+            />
+            <span>{EN.detail.foundPrivacyNote}</span>
+          </div>
         )}
+      </section>
 
-        <p className="mt-4 text-caption text-ink-secondary">{EN.shells.postDetail.nextStage}</p>
-      </div>
-    </section>
+      {/* Ranked Candidate Matches */}
+      <section aria-labelledby="matches-heading" className="mt-8">
+        <div className="mb-4 flex flex-col gap-3 border-b border-line pb-4 sm:flex-row sm:items-end sm:justify-between">
+          <div>
+            <div className="flex flex-wrap items-baseline gap-3">
+              <h2 id="matches-heading" className="text-section-title text-ink-primary">
+                {EN.detail.matchesHeading}
+              </h2>
+              <span className="text-caption text-ink-secondary tabular-nums">
+                {allMatches.length} {candidateUnit}
+                {highMatchCount > 0 && (
+                  <>
+                    {' '}
+                    ·{' '}
+                    <strong className="font-medium text-accent-text">
+                      {highMatchCount} {highUnit}
+                    </strong>
+                  </>
+                )}
+              </span>
+            </div>
+            <p className="mt-1 text-caption text-ink-secondary">
+              {post.kind === 'lost'
+                ? EN.detail.matchesSubheadingLost
+                : EN.detail.matchesSubheadingFound}
+            </p>
+          </div>
+
+          <div
+            role="tablist"
+            aria-label={EN.detail.matchesHeading}
+            className="inline-flex self-start rounded-control bg-surface-subtle p-1"
+          >
+            {(
+              [
+                ['all', EN.detail.filterAll],
+                ['medium', EN.detail.filterMediumUp],
+                ['high', EN.detail.filterHighOnly],
+              ] as const
+            ).map(([value, label]) => (
+              <button
+                key={value}
+                type="button"
+                role="tab"
+                aria-selected={threshold === value}
+                onClick={() => setThreshold(value)}
+                className={`inline-flex h-8 items-center rounded-[6px] px-3 text-caption font-medium transition-colors duration-fast ${
+                  threshold === value
+                    ? 'bg-surface-card text-ink-primary shadow-card'
+                    : 'text-ink-secondary hover:text-ink-primary'
+                }`}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {visibleMatches.length === 0 ? (
+          <div className="flex flex-col items-center rounded-card border border-line bg-surface-card px-6 py-12 text-center shadow-card">
+            <div className="flex h-10 w-10 items-center justify-center rounded-control bg-surface-subtle text-ink-secondary">
+              <SearchX size={20} strokeWidth={1.5} aria-hidden="true" />
+            </div>
+            <p className="mt-4 max-w-md text-body text-ink-secondary">
+              {EN.detail.noMatchesMessage}
+            </p>
+            <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
+              {threshold !== 'all' && allMatches.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => setThreshold('all')}
+                  className="inline-flex h-9 items-center rounded-control border border-line bg-surface-card px-4 text-body font-medium text-ink-primary transition-colors duration-fast hover:border-line-strong"
+                >
+                  {EN.detail.showAllCandidates}
+                </button>
+              )}
+              <Link
+                to="/publish"
+                className="inline-flex h-9 items-center gap-2 rounded-control bg-primary px-4 text-body font-medium text-white transition-colors duration-fast hover:bg-primary-hover"
+              >
+                <Plus size={16} strokeWidth={1.5} aria-hidden="true" />
+                {EN.detail.postReportAction}
+              </Link>
+            </div>
+          </div>
+        ) : (
+          <div className="space-y-4">
+            {visibleMatches.map((entry, index) => (
+              <MatchCandidateCard
+                key={entry.post.id}
+                subjectId={post.id}
+                candidate={entry.post}
+                locationName={
+                  CAMPUS_LOCATION_MAP[entry.post.publicInfo.locationId]?.name ??
+                  EN.home.feed.unknownLocation
+                }
+                result={entry.result}
+                now={renderNow}
+                index={index}
+              />
+            ))}
+          </div>
+        )}
+      </section>
+    </div>
   );
 }
