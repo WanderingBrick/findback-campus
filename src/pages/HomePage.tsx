@@ -1,36 +1,76 @@
-import { ChevronDown, Search, SlidersHorizontal } from 'lucide-react';
-import { useState } from 'react';
-import { PostCardPreview } from '../components/PostCardPreview';
+import { ChevronDown, RotateCcw, Search, SlidersHorizontal, X } from 'lucide-react';
+import { useMemo, useState } from 'react';
+import { CountUpNumber } from '../components/CountUpNumber';
+import { EmptyState } from '../components/EmptyState';
+import { PostCard } from '../components/PostCard';
+import { ITEM_CATEGORIES } from '../data/constants';
+import { CAMPUS_LOCATION_MAP, CAMPUS_LOCATIONS } from '../data/locations';
+import { toPublicPost } from '../domain/privacy';
 import {
-  STAGE1_PREVIEW_LOCATIONS,
-  STAGE1_PREVIEW_METRICS,
-  STAGE1_PREVIEW_POSTS,
-  type PreviewCategory,
-} from '../data/stage1Preview';
+  computeFeedMetrics,
+  filterAndSearchPosts,
+  getBestMatchSummary,
+  type TimeRangeFilter,
+} from '../domain/search';
+import type { ItemCategory } from '../domain/types';
 import { EN } from '../i18n/en';
+import { usePostStore } from '../store/postStore';
 
-const CATEGORY_KEYS: PreviewCategory[] = [
-  'umbrella',
-  'electronics',
-  'documents',
-  'keys',
-  'clothing',
-  'bottle',
-  'bag',
-  'other',
-];
+const MATCH_CONTEXT = { locations: CAMPUS_LOCATION_MAP };
 
 export function HomePage() {
-  const [activeKind, setActiveKind] = useState<'lost' | 'found'>('lost');
-  const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
+  const posts = usePostStore((state) => state.posts);
+  const filters = usePostStore((state) => state.filters);
+  const setKind = usePostStore((state) => state.setKind);
+  const setCategory = usePostStore((state) => state.setCategory);
+  const setLocationId = usePostStore((state) => state.setLocationId);
+  const setTimeRange = usePostStore((state) => state.setTimeRange);
+  const setQuery = usePostStore((state) => state.setQuery);
+  const resetFilters = usePostStore((state) => state.resetFilters);
 
-  const lostCount = STAGE1_PREVIEW_POSTS.filter((p) => p.kind === 'lost').length;
-  const foundCount = STAGE1_PREVIEW_POSTS.filter((p) => p.kind === 'found').length;
-  const visiblePosts = STAGE1_PREVIEW_POSTS.filter((p) => p.kind === activeKind);
+  const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
+  // Capture a stable reference timestamp per mount so pure domain calls remain deterministic per render.
+  const [renderNow] = useState(() => Date.now());
+
+  // Physically strip verification & handoverInfo before any feed calculation or rendering.
+  const publicPosts = useMemo(() => posts.map(toPublicPost), [posts]);
+
+  const metrics = useMemo(() => computeFeedMetrics(publicPosts, MATCH_CONTEXT), [publicPosts]);
+
+  const lostResults = useMemo(
+    () => filterAndSearchPosts(publicPosts, { ...filters, kind: 'lost' }, MATCH_CONTEXT, renderNow),
+    [publicPosts, filters, renderNow],
+  );
+  const foundResults = useMemo(
+    () =>
+      filterAndSearchPosts(publicPosts, { ...filters, kind: 'found' }, MATCH_CONTEXT, renderNow),
+    [publicPosts, filters, renderNow],
+  );
+
+  const visibleEntries = filters.kind === 'lost' ? lostResults : foundResults;
+
+  const bestMatchById = useMemo(() => {
+    const map = new Map<string, ReturnType<typeof getBestMatchSummary>>();
+    for (const { post } of visibleEntries) {
+      map.set(post.id, getBestMatchSummary(post, publicPosts, MATCH_CONTEXT));
+    }
+    return map;
+  }, [visibleEntries, publicPosts]);
+
+  const activeFilterCount =
+    (filters.category !== 'all' ? 1 : 0) +
+    (filters.locationId !== 'all' ? 1 : 0) +
+    (filters.timeRange !== 'all' ? 1 : 0) +
+    (filters.query.trim().length > 0 ? 1 : 0);
+
+  const hasActiveFilters = activeFilterCount > 0;
+  const hasQuery = filters.query.trim().length > 0;
+  const countUnit =
+    visibleEntries.length === 1 ? EN.home.feed.itemSingular : EN.home.feed.itemPlural;
 
   return (
     <div className="pt-8">
-      {/* Compact top summary: strictly within top 1/4 of viewport; feed stays the focal point */}
+      {/* Compact top summary: stays within top 1/4 of viewport; feed stays the focal point */}
       <section className="border-b border-line pb-6">
         <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
           <div>
@@ -41,21 +81,21 @@ export function HomePage() {
           <dl className="flex flex-wrap items-center gap-x-5 gap-y-2 text-caption text-ink-secondary tabular-nums">
             <div className="flex items-baseline gap-2">
               <dd className="text-[15px] font-semibold text-ink-primary">
-                {STAGE1_PREVIEW_METRICS.openPosts}
+                <CountUpNumber value={metrics.openPosts} />
               </dd>
               <dt>{EN.home.metrics.openPosts}</dt>
             </div>
             <span aria-hidden="true" className="h-4 w-px bg-line" />
             <div className="flex items-baseline gap-2">
               <dd className="text-[15px] font-semibold text-accent-text">
-                {STAGE1_PREVIEW_METRICS.highMatches}
+                <CountUpNumber value={metrics.highMatchPairs} />
               </dd>
               <dt>{EN.home.metrics.highMatches}</dt>
             </div>
             <span aria-hidden="true" className="h-4 w-px bg-line" />
             <div className="flex items-baseline gap-2">
               <dd className="text-[15px] font-semibold text-ink-primary">
-                {STAGE1_PREVIEW_METRICS.returned}
+                <CountUpNumber value={metrics.returnedPosts} />
               </dd>
               <dt>{EN.home.metrics.returned}</dt>
             </div>
@@ -75,7 +115,12 @@ export function HomePage() {
           >
             <span className="inline-flex items-center gap-2">
               <SlidersHorizontal size={16} strokeWidth={1.5} aria-hidden="true" />
-              {EN.home.filters.mobileToggle}
+              <span>{EN.home.filters.mobileToggle}</span>
+              {hasActiveFilters && (
+                <span className="inline-flex items-center rounded-pill bg-primary-tint px-2 py-0.5 text-badge text-primary-text tabular-nums">
+                  {activeFilterCount}
+                </span>
+              )}
             </span>
             <ChevronDown
               size={16}
@@ -90,7 +135,7 @@ export function HomePage() {
           >
             <div>
               <label
-                htmlFor="stage1-search"
+                htmlFor="feed-search"
                 className="mb-2 block text-caption font-medium text-ink-secondary"
               >
                 {EN.home.filters.searchLabel}
@@ -103,31 +148,49 @@ export function HomePage() {
                   className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-ink-muted"
                 />
                 <input
-                  id="stage1-search"
-                  type="search"
-                  readOnly
-                  value=""
+                  id="feed-search"
+                  type="text"
+                  value={filters.query}
+                  onChange={(e) => setQuery(e.target.value)}
                   placeholder={EN.home.filters.searchPlaceholder}
-                  className="h-10 w-full rounded-control border border-line-input bg-surface-card pl-9 pr-3 text-body text-ink-primary placeholder:text-ink-muted transition-colors duration-fast"
+                  className={`h-10 w-full rounded-control border border-line-input bg-surface-card pl-9 text-body text-ink-primary placeholder:text-ink-muted transition-colors duration-fast ${
+                    hasQuery ? 'pr-9' : 'pr-3'
+                  }`}
                 />
+                {hasQuery && (
+                  <button
+                    type="button"
+                    onClick={() => setQuery('')}
+                    aria-label={EN.home.filters.clearSearchLabel}
+                    className="absolute right-2 top-1/2 inline-flex h-6 w-6 -translate-y-1/2 items-center justify-center rounded-[6px] text-ink-muted transition-colors duration-fast hover:text-ink-primary"
+                  >
+                    <X size={16} strokeWidth={1.5} aria-hidden="true" />
+                  </button>
+                )}
               </div>
+              {hasQuery && (
+                <p className="mt-2 text-caption text-primary-text">
+                  {EN.home.filters.rankedBySimilarity}
+                </p>
+              )}
             </div>
 
             <div>
               <label
-                htmlFor="stage1-category"
+                htmlFor="feed-category"
                 className="mb-2 block text-caption font-medium text-ink-secondary"
               >
                 {EN.home.filters.categoryLabel}
               </label>
               <div className="relative">
                 <select
-                  id="stage1-category"
-                  defaultValue="all"
+                  id="feed-category"
+                  value={filters.category}
+                  onChange={(e) => setCategory(e.target.value as ItemCategory | 'all')}
                   className="h-10 w-full appearance-none rounded-control border border-line-input bg-surface-card pl-3 pr-9 text-body text-ink-primary transition-colors duration-fast"
                 >
                   <option value="all">{EN.home.filters.allCategories}</option>
-                  {CATEGORY_KEYS.map((key) => (
+                  {ITEM_CATEGORIES.map((key) => (
                     <option key={key} value={key}>
                       {EN.categories[key]}
                     </option>
@@ -144,21 +207,22 @@ export function HomePage() {
 
             <div>
               <label
-                htmlFor="stage1-location"
+                htmlFor="feed-location"
                 className="mb-2 block text-caption font-medium text-ink-secondary"
               >
                 {EN.home.filters.locationLabel}
               </label>
               <div className="relative">
                 <select
-                  id="stage1-location"
-                  defaultValue="all"
+                  id="feed-location"
+                  value={filters.locationId}
+                  onChange={(e) => setLocationId(e.target.value)}
                   className="h-10 w-full appearance-none rounded-control border border-line-input bg-surface-card pl-3 pr-9 text-body text-ink-primary transition-colors duration-fast"
                 >
                   <option value="all">{EN.home.filters.allLocations}</option>
-                  {STAGE1_PREVIEW_LOCATIONS.map((loc) => (
-                    <option key={loc} value={loc}>
-                      {loc}
+                  {CAMPUS_LOCATIONS.map((loc) => (
+                    <option key={loc.id} value={loc.id}>
+                      {loc.name}
                     </option>
                   ))}
                 </select>
@@ -173,18 +237,19 @@ export function HomePage() {
 
             <div>
               <label
-                htmlFor="stage1-time"
+                htmlFor="feed-time"
                 className="mb-2 block text-caption font-medium text-ink-secondary"
               >
                 {EN.home.filters.timeRangeLabel}
               </label>
               <div className="relative">
                 <select
-                  id="stage1-time"
-                  defaultValue="any"
+                  id="feed-time"
+                  value={filters.timeRange}
+                  onChange={(e) => setTimeRange(e.target.value as TimeRangeFilter)}
                   className="h-10 w-full appearance-none rounded-control border border-line-input bg-surface-card pl-3 pr-9 text-body text-ink-primary transition-colors duration-fast"
                 >
-                  <option value="any">{EN.home.filters.timeAny}</option>
+                  <option value="all">{EN.home.filters.timeAny}</option>
                   <option value="24h">{EN.home.filters.time24h}</option>
                   <option value="7d">{EN.home.filters.time7d}</option>
                   <option value="30d">{EN.home.filters.time30d}</option>
@@ -198,9 +263,16 @@ export function HomePage() {
               </div>
             </div>
 
-            <p className="border-t border-line pt-4 text-caption text-ink-secondary">
-              {EN.home.filters.stageNote}
-            </p>
+            {hasActiveFilters && (
+              <button
+                type="button"
+                onClick={resetFilters}
+                className="inline-flex h-9 w-full items-center justify-center gap-2 rounded-control border border-line bg-surface-card px-4 text-body font-medium text-ink-secondary transition-colors duration-fast hover:border-line-strong hover:text-ink-primary"
+              >
+                <RotateCcw size={16} strokeWidth={1.5} aria-hidden="true" />
+                {EN.home.filters.clearAll}
+              </button>
+            )}
           </div>
         </aside>
 
@@ -214,46 +286,64 @@ export function HomePage() {
               <button
                 type="button"
                 role="tab"
-                aria-selected={activeKind === 'lost'}
-                onClick={() => setActiveKind('lost')}
+                aria-selected={filters.kind === 'lost'}
+                onClick={() => setKind('lost')}
                 className={`inline-flex h-8 items-center gap-2 rounded-[6px] px-4 text-body font-medium transition-colors duration-fast ${
-                  activeKind === 'lost'
+                  filters.kind === 'lost'
                     ? 'bg-surface-card text-ink-primary shadow-card'
                     : 'text-ink-secondary hover:text-ink-primary'
                 }`}
               >
                 <span>{EN.home.tabs.lost}</span>
-                <span className="text-caption text-ink-secondary tabular-nums">{lostCount}</span>
+                <span className="text-caption text-ink-secondary tabular-nums">
+                  {lostResults.length}
+                </span>
               </button>
 
               <button
                 type="button"
                 role="tab"
-                aria-selected={activeKind === 'found'}
-                onClick={() => setActiveKind('found')}
+                aria-selected={filters.kind === 'found'}
+                onClick={() => setKind('found')}
                 className={`inline-flex h-8 items-center gap-2 rounded-[6px] px-4 text-body font-medium transition-colors duration-fast ${
-                  activeKind === 'found'
+                  filters.kind === 'found'
                     ? 'bg-surface-card text-ink-primary shadow-card'
                     : 'text-ink-secondary hover:text-ink-primary'
                 }`}
               >
                 <span>{EN.home.tabs.found}</span>
-                <span className="text-caption text-ink-secondary tabular-nums">{foundCount}</span>
+                <span className="text-caption text-ink-secondary tabular-nums">
+                  {foundResults.length}
+                </span>
               </button>
             </div>
 
             <p className="text-caption text-ink-secondary tabular-nums">
               {EN.home.feed.showingLabel}{' '}
-              <strong className="font-medium text-ink-primary">{visiblePosts.length}</strong>{' '}
-              {EN.home.feed.itemsUnit}
+              <strong className="font-medium text-ink-primary">{visibleEntries.length}</strong>{' '}
+              {countUnit}
             </p>
           </div>
 
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            {visiblePosts.map((post, index) => (
-              <PostCardPreview key={post.id} post={post} index={index} />
-            ))}
-          </div>
+          {visibleEntries.length === 0 ? (
+            <EmptyState hasActiveFilters={hasActiveFilters} onResetFilters={resetFilters} />
+          ) : (
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              {visibleEntries.map(({ post }, index) => (
+                <PostCard
+                  key={post.id}
+                  post={post}
+                  locationName={
+                    CAMPUS_LOCATION_MAP[post.publicInfo.locationId]?.name ??
+                    EN.home.feed.unknownLocation
+                  }
+                  bestMatch={bestMatchById.get(post.id) ?? null}
+                  now={renderNow}
+                  index={index}
+                />
+              ))}
+            </div>
+          )}
         </section>
       </div>
     </div>

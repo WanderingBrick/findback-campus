@@ -1,7 +1,7 @@
+import type { ItemCategory, PostStatus } from '../domain/types';
 import { EN } from '../i18n/en';
-import type { PreviewCategory, PreviewStatus } from '../data/stage1Preview';
 
-const STATUS_CLASS_MAP: Record<PreviewStatus, string> = {
+const STATUS_CLASS_MAP: Record<PostStatus, string> = {
   open: 'bg-status-open-bg text-status-open',
   matched: 'bg-status-matched-bg text-status-matched',
   claimed: 'bg-status-claimed-bg text-status-claimed',
@@ -10,7 +10,7 @@ const STATUS_CLASS_MAP: Record<PreviewStatus, string> = {
 };
 
 interface StatusBadgeProps {
-  status: PreviewStatus;
+  status: PostStatus;
 }
 
 export function StatusBadge({ status }: StatusBadgeProps) {
@@ -24,7 +24,7 @@ export function StatusBadge({ status }: StatusBadgeProps) {
 }
 
 interface CategoryBadgeProps {
-  category: PreviewCategory;
+  category: ItemCategory;
 }
 
 export function CategoryBadge({ category }: CategoryBadgeProps) {

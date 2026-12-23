@@ -1,7 +1,7 @@
 import type { CSSProperties } from 'react';
-import type { PreviewCategory } from '../data/stage1Preview';
+import type { ItemCategory } from '../domain/types';
 
-const CATEGORY_BG_VAR: Record<PreviewCategory, string> = {
+const CATEGORY_BG_VAR: Record<ItemCategory, string> = {
   umbrella: 'var(--cat-umbrella-bg)',
   electronics: 'var(--cat-electronics-bg)',
   documents: 'var(--cat-documents-bg)',
@@ -14,7 +14,7 @@ const CATEGORY_BG_VAR: Record<PreviewCategory, string> = {
 
 interface ItemEmojiThumbProps {
   emoji: string;
-  category: PreviewCategory;
+  category: ItemCategory;
 }
 
 export function ItemEmojiThumb({ emoji, category }: ItemEmojiThumbProps) {
@@ -26,7 +26,7 @@ export function ItemEmojiThumb({ emoji, category }: ItemEmojiThumbProps) {
     <div
       style={style}
       aria-hidden="true"
-      className="flex h-12 w-12 shrink-0 items-center justify-center rounded-thumb border border-line text-2xl leading-none select-none"
+      className="flex h-12 w-12 shrink-0 select-none items-center justify-center rounded-thumb border border-line text-2xl leading-none"
     >
       {emoji}
     </div>

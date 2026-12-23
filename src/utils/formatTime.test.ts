@@ -1,0 +1,16 @@
+import { describe, expect, it } from 'vitest';
+import { HOUR_MS } from '../domain/matching';
+import { formatRelativeTime } from './formatTime';
+
+const NOW = Date.UTC(2026, 11, 23, 12, 0, 0);
+
+describe('formatRelativeTime', () => {
+  it('formats recent, hourly, and daily intervals accurately', () => {
+    expect(formatRelativeTime(NOW - 10_000, NOW)).toBe('Just now');
+    expect(formatRelativeTime(NOW + 5_000, NOW)).toBe('Just now');
+    expect(formatRelativeTime(NOW - 15 * 60_000, NOW)).toBe('15m ago');
+    expect(formatRelativeTime(NOW - 14 * HOUR_MS, NOW)).toBe('14h ago');
+    expect(formatRelativeTime(NOW - 36 * HOUR_MS, NOW)).toBe('36h ago');
+    expect(formatRelativeTime(NOW - 50 * HOUR_MS, NOW)).toBe('2d ago');
+  });
+});
