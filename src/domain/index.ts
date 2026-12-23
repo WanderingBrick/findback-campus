@@ -1,7 +1,11 @@
 /**
  * Pure domain layer entry point (zero UI dependencies).
- * Stage 2 populates types, text similarity, Haversine geo distance,
- * five-factor explainable matching, verification, and the item state machine.
+ * Types, text similarity, Haversine distance, privacy stripping and the five-factor
+ * matching engine. Verification and the state machine arrive in Stage 6.
  */
 
-export {};
+export * from './types';
+export * from './similarity';
+export * from './geo';
+export * from './privacy';
+export * from './matching';
